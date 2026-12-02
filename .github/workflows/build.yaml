@@ -1,14 +1,10 @@
-name: Build
+name: Build Windows Win32
 
-# Trigger the workflow on any pull request, push or manual dispatch
-on: [pull_request, push, workflow_dispatch]
+# This fork only needs the Win32 client. Build it on demand to avoid queuing other jobs.
+on: [workflow_dispatch]
 
 jobs:
-  windows:
-    strategy:
-      matrix:
-        platform: [win32, x64, arm64]
-    name: windows-${{ matrix.platform }}
+  windows-win32:
     runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v6
@@ -36,7 +32,7 @@ jobs:
         run: utils\premake5 install_data
 
       - name: Run Build
-        run: win-build.bat release ${{ matrix.platform }}
+        run: win-build.bat release Win32
         shell: cmd
         env:
           DXSDK_DIR: './utils/DXFiles/'
@@ -47,35 +43,5 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: InstallFiles-${{ matrix.platform }}
+          name: InstallFiles-win32
           path: InstallFiles/
-
-  macOS:
-    name: macOS
-    runs-on: macOS-15
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Install MySQL
-        run: brew install mysql
-        continue-on-error: true
-
-      - name: Link MySQL
-        run: brew link --overwrite mysql
-
-      - name: Run Build
-        run: ./linux-build.sh
-
-  linux:
-    strategy:
-      matrix:
-        architecture: [x64, arm64]
-    name: linux-${{ matrix.architecture }}
-    runs-on: ubuntu-latest
-    container:
-      image: docker://ghcr.io/multitheftauto/mtasa-blue-build:latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Run Build
-        run: /docker-entrypoint.sh --arch=${{ matrix.architecture }}
